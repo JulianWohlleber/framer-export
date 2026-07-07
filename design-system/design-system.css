@@ -1,0 +1,233 @@
+/* ============================================================
+   design_space — Design System
+   Canonical, linkable stylesheet. SINGLE SOURCE OF TRUTH.
+
+   Generated from design.md. Every value below maps to a token,
+   component, or rule documented there. When design.md changes,
+   update THIS file only — every page that links it updates with it.
+
+   Consumers link it once:
+     <link rel="stylesheet" href="design-system.css">
+   and pair it with design-system.js (custom cursor + behavior).
+
+   Section map (mirrors design.md):
+     1. Tokens          → design.md "Design Tokens"
+     2. Base + reset    → "Layout & Spacing" / "Color & Theme"
+     3. Custom cursor   → "Motion & Interaction" §1
+     4. Typography      → "Typography"
+     5. Components       → buttons, fields, cards, labels, status
+     6. Motion keyframes → "Motion & Interaction"
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+/* ── 1. TOKENS ───────────────────────────────────────────── */
+:root {
+  /* structural palette — the only four tokens the system defines */
+  --ds-bg:   #0b0b0b;
+  --ds-ink:  #e8e5de;
+  --ds-dim:  #404040;
+  --ds-line: #1c1c1c;
+
+  /* accent + inline colors */
+  --ds-accent:   #7D78FF;
+  --ds-sub:      #666660;
+  --ds-ice:      #c7dbe8;
+  --ds-lavender: #a8a4ff;
+
+  /* gradients (two readings of one family) */
+  --ds-grad-hero: linear-gradient(90deg, #7D78FF 0%, #c7dbe8 100%);
+  --ds-grad-cta:  linear-gradient(90deg, #c7dbe8 0%, #a8a4ff 50%, #c7dbe8 100%);
+
+  /* type */
+  --ds-font-display: 'Syne', sans-serif;
+  --ds-font-mono:    'IBM Plex Mono', monospace;
+
+  /* spacing & shape */
+  --ds-gap:      28px;   /* rhythm unit (hero gap + footer padding-top) */
+  --ds-frame-y:  40px;   /* outer frame, vertical */
+  --ds-frame-x:  56px;   /* outer frame, horizontal gutter */
+  --ds-radius:   100px;  /* pill radius */
+
+  /* easing catalog */
+  --ds-ease-signature: cubic-bezier(.16, 1, .3, 1);   /* headline reveal, underline wipe */
+  --ds-ease-logo-in:   cubic-bezier(.22, 1, .36, 1);  /* logo expand */
+  --ds-ease-logo-out:  cubic-bezier(.4, 0, 1, 1);     /* logo collapse */
+}
+
+/* ── 2. BASE + RESET ─────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body.ds {
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-mono);   /* mono is the base layer; display is opt-in */
+  cursor: none;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.6;
+}
+body.ds ::selection { background: rgba(125, 120, 255, 0.3); color: var(--ds-ink); }
+body.ds a { color: inherit; cursor: none; }
+
+/* ── 3. CUSTOM CURSOR ────────────────────────────────────── */
+/* Markup the consumer must include:
+     <div id="cur-dot"></div><div id="cur-ring"></div>
+   Behavior is driven by design-system.js (lerp + state classes). */
+#cur-dot {
+  position: fixed; top: 0; left: 0;
+  width: 6px; height: 6px;
+  background: var(--ds-ink); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: width .2s, height .2s, background .2s;
+  will-change: left, top;
+}
+#cur-ring {
+  position: fixed; top: 0; left: 0;
+  width: 32px; height: 32px;
+  border: 1px solid rgba(232, 229, 222, 0.15); border-radius: 50%;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: width .3s, height .3s, border-color .3s;
+  will-change: left, top;
+}
+body.hov #cur-dot  { width: 10px; height: 10px; background: var(--ds-accent); }
+body.hov #cur-ring { width: 48px; height: 48px; border-color: rgba(125, 120, 255, 0.2); }
+body.clk #cur-dot  { width: 4px; height: 4px; }
+body.clk #cur-ring { width: 22px; height: 22px; }
+
+/* ── 4. TYPOGRAPHY ───────────────────────────────────────── */
+.ds-eyebrow {
+  font-family: var(--ds-font-mono);
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--ds-dim);
+}
+.ds-display {                        /* generic Syne display */
+  font-family: var(--ds-font-display);
+  font-weight: 700; letter-spacing: -0.02em; line-height: 1;
+}
+.ds-h1 {                             /* hero headline scale */
+  font-family: var(--ds-font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 3.6vw, 58px);
+  line-height: 0.96; letter-spacing: -0.035em;
+}
+.ds-sub {
+  font-family: var(--ds-font-mono);
+  font-weight: 400;
+  font-size: clamp(11px, 1vw, 14px);
+  color: var(--ds-sub); letter-spacing: 0.03em; line-height: 1.8;
+}
+.ds-mono-label {                     /* uppercase mono — wide positive tracking */
+  font-family: var(--ds-font-mono);
+  font-size: 11px; font-weight: 400;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ds-dim);
+}
+.ds-hl {                             /* gradient-clipped highlight word */
+  background: var(--ds-grad-hero);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── 5. COMPONENTS ───────────────────────────────────────── */
+
+/* gradient pill CTA — inverts the theme (dark text on light gradient) */
+.ds-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--ds-font-mono);
+  font-size: 11px; font-weight: 500; letter-spacing: 0.1em;
+  text-transform: uppercase; text-decoration: none; cursor: none;
+  padding: 13px 26px; border: none; border-radius: var(--ds-radius);
+  background: var(--ds-grad-cta); color: var(--ds-bg);
+  transition: filter .2s ease, transform .2s ease, opacity .2s ease;
+}
+/* anchors as buttons: outrank `body.ds a { color: inherit }` so the
+   dark foreground survives on the light gradient */
+body.ds a.ds-btn { color: var(--ds-bg); }
+.ds-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.ds-btn:disabled { opacity: 0.35; }
+.ds-btn svg { flex-shrink: 0; transition: transform .25s ease; }
+.ds-btn:hover svg { transform: translateX(4px); }
+
+/* secondary / ghost button */
+.ds-btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--ds-font-mono);
+  font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
+  text-decoration: none; cursor: none;
+  padding: 12px 22px; border: 1px solid var(--ds-line); border-radius: var(--ds-radius);
+  background: transparent; color: var(--ds-ink);
+  transition: border-color .2s ease, color .2s ease;
+}
+.ds-btn-ghost:hover { border-color: var(--ds-dim); }
+
+/* text field — caret stays visible (cursor:text) over the bespoke cursor */
+.ds-field {
+  width: 100%;
+  background: #101010; border: 1px solid var(--ds-line); border-radius: 12px;
+  color: var(--ds-ink); font-family: var(--ds-font-mono); font-size: 14px;
+  letter-spacing: 0.02em; padding: 15px 16px; cursor: text;
+  outline: none; transition: border-color .2s ease;
+}
+.ds-field::placeholder { color: #3a3a38; }
+.ds-field:focus { border-color: var(--ds-dim); }
+
+/* card / surface */
+.ds-card { background: #0e0e0e; border: 1px solid var(--ds-line); border-radius: 14px; }
+.ds-hairline { border: none; border-top: 1px solid var(--ds-line); }
+
+/* checkbox — square, accent when checked */
+.ds-check {
+  appearance: none; -webkit-appearance: none;
+  width: 18px; height: 18px; flex-shrink: 0;
+  border: 1px solid var(--ds-line); border-radius: 5px; background: #101010;
+  cursor: none; position: relative; transition: background .15s, border-color .15s;
+}
+.ds-check:checked { background: var(--ds-accent); border-color: var(--ds-accent); }
+.ds-check:checked::after {
+  content: ''; position: absolute; left: 5px; top: 2px;
+  width: 5px; height: 9px; border: solid var(--ds-bg); border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* select */
+.ds-select {
+  background: #101010; border: 1px solid var(--ds-line); border-radius: 8px;
+  color: var(--ds-ink); font-family: var(--ds-font-mono); font-size: 12px;
+  padding: 8px 12px; cursor: none; outline: none;
+}
+
+/* availability status */
+.ds-status {
+  font-family: var(--ds-font-mono);
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ds-dim); line-height: 1.8;
+}
+.ds-avail-dot {
+  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--ds-dim); margin-right: 7px; position: relative; top: -1px; vertical-align: middle;
+}
+
+/* progress bar — accent fill */
+.ds-progress { height: 3px; background: #1e1e1e; border-radius: 2px; overflow: hidden; }
+.ds-progress > i {
+  display: block; height: 100%; width: 0%;
+  background: var(--ds-accent); border-radius: 2px; transition: width .4s ease;
+}
+
+/* spinner */
+.ds-spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--ds-line); border-top-color: var(--ds-accent);
+  border-radius: 50%; animation: ds-spin 0.8s linear infinite;
+}
+
+/* ── 6. MOTION KEYFRAMES ─────────────────────────────────── */
+@keyframes ds-spin   { to { transform: rotate(360deg); } }
+@keyframes ds-slideUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes ds-fadeIn  { to { opacity: 1; } }
+
+/* entrance helpers (opt-in) */
+.ds-reveal { opacity: 0; transform: translateY(12px); animation: ds-slideUp .75s var(--ds-ease-signature) forwards; }
+.ds-fade   { opacity: 0; animation: ds-fadeIn .8s ease forwards; }

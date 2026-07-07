@@ -74,8 +74,12 @@ class FramerExporter:
         self.output_dir = Path(output_dir or f"framer_export_{site_name}")
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-        self.assets_dir = self.output_dir / "assets"
-        self.assets_dir.mkdir(exist_ok=True)
+        # the mirrored site lives under Website/; the generated docs
+        # (design.md, styleguide.html) sit at the export root next to it
+        self.site_dir = self.output_dir / "Website"
+        self.assets_dir = self.site_dir / "assets"
+        self.site_dir.mkdir(parents=True, exist_ok=True)
+        self.assets_dir.mkdir(parents=True, exist_ok=True)
 
         self.discovered_pages = set()
         self.downloaded_assets = {}  # remote_url -> local_path
@@ -195,10 +199,12 @@ class FramerExporter:
             print(f"  WARN: Could not fetch search index: {e}")
 
     def _discover_from_links(self, html, current_path):
-        for match in re.finditer(r'<a\s[^>]*href="([^"]*)"', html):
+        for match in re.finditer(r"""<a\s[^>]*href=["']([^"']*)["']""", html):
             href = match.group(1)
             if href.startswith("#") or href.startswith("mailto:") or href.startswith("tel:"):
                 continue
+            if href.startswith("//"):  # protocol-relative → treat as absolute
+                href = "https:" + href
             if href.startswith("http"):
                 parsed = urlparse(href)
                 if parsed.netloc != self.domain:
@@ -308,6 +314,11 @@ class FramerExporter:
 
                 local_path = self._url_to_local_path(url)
                 full_path = self.assets_dir / local_path
+                # defense in depth: never write outside the assets dir
+                try:
+                    full_path.resolve().relative_to(self.assets_dir.resolve())
+                except ValueError:
+                    return None
                 full_path.parent.mkdir(parents=True, exist_ok=True)
 
                 with open(full_path, "wb") as f:
@@ -381,7 +392,9 @@ class FramerExporter:
 
     def _url_to_local_path(self, url):
         parsed = urlparse(url)
-        domain = parsed.netloc.replace(":", "_")
+        domain = (parsed.netloc.replace(":", "_").replace("/", "_").replace("\\", "_")) or "site"
+        if domain in (".", ".."):
+            domain = "site"
         path = parsed.path.lstrip("/")
 
         if not path:
@@ -403,7 +416,11 @@ class FramerExporter:
             ext = Path(path).suffix
             path = str(Path(path).parent / f"{stem}_{query_hash}{ext}")
 
-        return os.path.join(domain, path)
+        # sanitize against path traversal when mirroring arbitrary sites
+        safe_segments = [s for s in re.split(r"[\\/]+", path) if s not in ("", ".", "..")]
+        if not safe_segments:
+            safe_segments = ["index"]
+        return os.path.join(domain, *safe_segments)
 
     # ── URL Rewriting ───────────────────────────────────────────
 
@@ -509,7 +526,11 @@ class FramerExporter:
 
         def replace_a_href(match):
             before = match.group(1)
-            href = match.group(2)
+            quote = match.group(2)
+            href = match.group(3)
+
+            if href.startswith("//"):  # protocol-relative → absolute
+                href = "https:" + href
 
             if href.startswith("http"):
                 parsed = urlparse(href)
@@ -541,9 +562,9 @@ class FramerExporter:
             else:
                 new_href = f"{prefix}{target.strip('/')}"
 
-            return f'{before}href="{new_href}{frag}"'
+            return f'{before}href={quote}{new_href}{frag}{quote}'
 
-        return re.sub(r'(<a\s[^>]*?)href="([^"]*)"', replace_a_href, html, flags=re.IGNORECASE)
+        return re.sub(r'''(<a\s[^>]*?)href=(["'])([^"']*)\2''', replace_a_href, html, flags=re.IGNORECASE)
 
     def _strip_analytics_regex(self, html):
         """Remove tracking scripts using regex (preserves original HTML encoding)."""
@@ -559,10 +580,10 @@ class FramerExporter:
 
     def _save_page(self, path, html):
         if path == "/":
-            filepath = self.output_dir / "index.html"
+            filepath = self.site_dir / "index.html"
         else:
             clean = path.strip("/")
-            filepath = self.output_dir / clean / "index.html"
+            filepath = self.site_dir / clean / "index.html"
 
         filepath.parent.mkdir(parents=True, exist_ok=True)
         filepath.write_text(html, encoding="utf-8")
@@ -570,7 +591,9 @@ class FramerExporter:
     # ── ZIP Packaging ───────────────────────────────────────────
 
     def _create_zip(self):
-        zip_name = f"framer_export_{self.domain.replace('.', '_')}.zip"
+        # namespace by the per-job output dir name so concurrent exports of the
+        # same domain never clobber each other's archive
+        zip_name = f"{self.output_dir.name}__{self.domain.replace('.', '_')}.zip"
         zip_path = self.output_dir.parent / zip_name
 
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
