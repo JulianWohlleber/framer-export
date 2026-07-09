@@ -1,10 +1,14 @@
 <p align="center">
-  <img src="docs/hero.png" alt="Scrape_ — any site, mirrored" width="880">
+  <img src="docs/icon.png" alt="Scrape_ app icon" width="118">
 </p>
 
 <h1 align="center">Scrape_</h1>
 
 <p align="center"><em>Mirror any website to self-hosted HTML — and get a design reference for it, automatically.</em></p>
+
+<p align="center">
+  <img src="docs/hero.png" alt="Scrape_ — any site, mirrored" width="880">
+</p>
 
 ---
 
