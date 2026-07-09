@@ -1,0 +1,9 @@
+.git/
+exports/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.zip
+framer_export_*/
+test_*/
+.DS_Store

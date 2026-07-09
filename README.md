@@ -1,74 +1,77 @@
-# Framer / Web Export
+<p align="center">
+  <img src="docs/hero.png" alt="Scrape_ — any site, mirrored" width="880">
+</p>
 
-Convert any website — Framer sites *or* generic sites — into a self-hosted HTML/CSS/JS package, and auto-generate a design reference for it.
+<h1 align="center">Scrape_</h1>
 
-Paste a URL, get a ZIP. Fonts, images, videos, and (for Framer) animations and page transitions work offline. Every export also ships a `design.md` + `styleguide.html` summarizing the site's design.
+<p align="center"><em>Mirror any website to self-hosted HTML — and get a design reference for it, automatically.</em></p>
+
+---
+
+Paste a URL, get a ZIP. Scrape_ downloads a site's pages and every asset — CSS, JS, fonts, images, video — and rewrites the links so the whole thing runs offline on any static host. For **Framer** sites it goes further and preserves the Motion animations and page transitions.
+
+Then it does something most mirrors don't: it reads the site's stylesheets and writes a **design reference** — a `design.md` and a live `styleguide.html` — so every export ships with a readable map of the site's colors, type, spacing and effects.
 
 ## Two modes
 
-| Tab | For | Engine |
-|-----|-----|--------|
-| **Framer sites** | `*.framer.website` and Framer-hosted custom domains | `framer_export.py` — search-index + module-chain aware, preserves Framer Motion animations |
-| **Other websites** | any static/SSR site | `generic_export.py` — generic crawler + asset mirror |
+| Mode | For | Engine |
+|---|---|---|
+| **Framer sites** | `*.framer.website` + Framer custom domains | search-index & module-chain aware; preserves Framer Motion animations |
+| **Other websites** | any static / server-rendered site | generic crawler + asset mirror |
 
-## Every export includes a design reference
+## The part I'm proud of — auto design docs
 
-Both modes run `style_extractor.py` over the downloaded site and add two documents to the ZIP:
+Every export runs a style extractor over the downloaded CSS and produces two documents:
 
-- **`<name>-design.md`** — color palette with **semantic roles** (canvas / surface / text / accent / border) and per-color usage, design tokens, typography + type scale, spacing, imagery (formats, dimensions, roles), components, layout, and effects — with usage guidance.
-- **`<name>-styleguide.html`** — a live, visual style reference, framed in the [design_space](https://github.com/JulianWohlleber/CL-design-space-studio) design system, with real swatches, font specimens, and an image gallery.
+- **`design.md`** — the palette by **semantic role** (canvas / surface / text / accent / border) with per-color usage, design tokens, the type scale, spacing, imagery (formats, pixel dimensions, roles), components, layout and effects — each with a line of usage guidance.
+- **`styleguide.html`** — a live, visual version: real swatches, font specimens rendered in the site's own fonts, and an image gallery. Framed in my [design_space](https://github.com/JulianWohlleber/CL-design-space-studio) design system.
 
-## ZIP structure
+Color detection resolves `var()` tokens, is alpha-aware (so overlays don't masquerade as brand colors), and surfaces the site's named tokens first.
+
+## What you get
 
 ```
-Website/                 all pages + assets
+Website/                 the mirrored site — pages + assets
   index.html
   about/index.html
   assets/…
-<name>-design.md         at the root
-<name>-styleguide.html   at the root
+<name>-design.md         design reference, at the root
+<name>-styleguide.html   live styleguide, at the root
 ```
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python3 app.py          # web UI → http://localhost:4242
+python3 app.py                      # web UI → http://localhost:4242
 ```
 
-CLI (Framer mode):
+Or from the CLI (Framer mode):
 
 ```bash
-python3 framer_export.py https://yoursite.framer.website
-python3 framer_export.py https://yoursite.framer.website --max-pages 50 --strip-analytics
-python3 framer_export.py https://yoursite.framer.website --single   # homepage only
+python3 framer_export.py https://yoursite.framer.website --single
 ```
 
 ## How it works
 
-1. **Page discovery** — sitemap.xml, the Framer search-index JSON (Framer mode), and same-domain `<a>` crawling.
-2. **Asset download (multi-pass)** — extract assets from HTML, then scan downloaded CSS/JS for more (`url()`, `@import`, and Framer's relative ES-module `import()` chain), fetching cross-origin assets (fonts, CDN images) for self-hosting.
-3. **URL rewriting** — remote URLs → local paths; internal links → directory-relative; pages saved as `dir/index.html` so both client routers and static servers work.
-4. **Style extraction** — parse CSS/HTML for tokens, colors (var-resolved, alpha-aware), fonts, imagery (with pixel dimensions), effects; render `design.md` + `styleguide.html`.
-5. **ZIP** — the mirrored site under `Website/`, the two docs at the root.
+1. **Discover** — sitemap, the Framer search-index (Framer mode), and same-domain link crawling.
+2. **Download (multi-pass)** — pull assets from the HTML, then scan the downloaded CSS/JS for more (`url()`, `@import`, and Framer's relative ES-module `import()` chain), fetching cross-origin fonts and CDN images too.
+3. **Rewrite** — remote URLs → local paths, internal links → directory-relative, pages saved as `dir/index.html` so client routers *and* static servers both work.
+4. **Extract** — parse the CSS for tokens, colors, fonts, imagery and effects; render `design.md` + `styleguide.html`.
+5. **Package** — the site under `Website/`, the two docs at the root.
 
-## Deployment
+## An honest limitation
 
-```bash
-unzip *_*.zip -d site && cd site/Website
-python3 -m http.server 8080
-```
+Static mirroring can't fully rebuild **client-rendered SPAs** — a Nuxt/Next/Vue app that fetches a runtime manifest or data from its own origin will keep its shell and styles but may not re-hydrate its content or animations. Framer and server-rendered sites reconstruct faithfully. The design reference is read from the static CSS, so it works for *any* site regardless.
 
-Or upload the `Website/` folder to Netlify, Vercel, Cloudflare Pages, S3, or any web host.
+*(Tested against a Nuxt site with a smooth-scroll library and video backgrounds: the header and styles came through, the JS-driven hero didn't — the failure was legible in the console, which is the point.)*
 
-## Limitations
+## Notes
 
-Static mirroring can't fully reconstruct **client-rendered SPAs** (e.g. Nuxt/Next/Vue apps that fetch a runtime manifest or data from their own origin) — the shell and styles are captured, but JS-driven content and animations may not hydrate. Framer and SSR/static sites reconstruct faithfully. The design reference (`design.md` / `styleguide.html`) is extracted from the static CSS and works for any site.
+- The web UI is styled with the linkable **design_space** system (loads from `~/design-space-studio/`, else the bundled `./design-system/`).
+- Point it only at sites you have the right to copy; it fetches whatever URL you give it.
+- Python 3.8+ · `requests` · `beautifulsoup4` · `lxml` · `flask`
 
-## Design system
+---
 
-The web UI is styled with the linkable **design_space** system. It loads from `~/design-space-studio/` if present, otherwise from the bundled `./design-system/` copy.
-
-## Requirements
-
-Python 3.8+ · `requests`, `beautifulsoup4`, `lxml`, `flask`
+<p align="center"><sub><b>d—s</b> · design_space</sub></p>
